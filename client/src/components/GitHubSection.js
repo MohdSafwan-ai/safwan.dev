@@ -29,20 +29,6 @@ export default function GitHubSection() {
   const [contributionData, setContributionData] = useState([]);
   const [isVisible, setIsVisible] = useState(false);
 
-  useEffect(() => {
-    // Fetch repos from GitHub API
-    axios
-      .get('https://api.github.com/users/MohdSafwan-ai/repos?sort=updated&per_page=6')
-      .then((res) => {
-        setRepos(res.data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-
-    // Fetch real contribution data from GitHub GraphQL API
-    fetchRealContributionData();
-  }, []);
-
   const fetchRealContributionData = async () => {
     try {
       // Fetch user's public events for contribution activity
@@ -66,6 +52,20 @@ export default function GitHubSection() {
       generateContributionGrid();
     }
   };
+
+  useEffect(() => {
+    // Fetch repos from GitHub API
+    axios
+      .get('https://api.github.com/users/MohdSafwan-ai/repos?sort=updated&per_page=6')
+      .then((res) => {
+        setRepos(res.data);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+
+    // Fetch real contribution data from GitHub GraphQL API
+    fetchRealContributionData();
+  }, []);
 
   const generateContributionMapFromData = (events, repos) => {
     // Create a map of dates to contribution counts
