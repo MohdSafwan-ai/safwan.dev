@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { SectionLabel } from './UI';
 import axios from 'axios';
 import { motion } from 'framer-motion';
@@ -29,45 +29,25 @@ export default function GitHubSection() {
   const [contributionData, setContributionData] = useState([]);
   const [isVisible, setIsVisible] = useState(false);
 
-  const fetchRealContributionData = async () => {
-    try {
-      // Fetch user's public events for contribution activity
-      const eventsResponse = await axios.get(
-        'https://api.github.com/users/MohdSafwan-ai/events/public?per_page=300'
-      );
-
-      // Fetch all user repos to get commit data
-      const reposResponse = await axios.get(
-        'https://api.github.com/users/MohdSafwan-ai/repos?per_page=100&sort=updated'
-      );
-
-      // Process events and repo data to generate contribution graph
-      const contributionMap = generateContributionMapFromData(
-        eventsResponse.data,
-        reposResponse.data
-      );
-      setContributionData(contributionMap);
-    } catch (error) {
-      console.log('Using fallback contribution data');
-      generateContributionGrid();
+  const generateContributionGrid = useCallback(() => {
+    // Create 24 weeks of contribution data
+    const weeks = 24;
+    const days = 7;
+    const data = [];
+    for (let w = 0; w < weeks; w++) {
+      for (let d = 0; d < days; d++) {
+        const r = Math.random();
+        let level = 0;
+        if (r > 0.75) level = 3;
+        else if (r > 0.55) level = 2;
+        else if (r > 0.35) level = 1;
+        data.push(level);
+      }
     }
-  };
-
-  useEffect(() => {
-    // Fetch repos from GitHub API
-    axios
-      .get('https://api.github.com/users/MohdSafwan-ai/repos?sort=updated&per_page=6')
-      .then((res) => {
-        setRepos(res.data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-
-    // Fetch real contribution data from GitHub GraphQL API
-    fetchRealContributionData();
+    setContributionData(data);
   }, []);
 
-  const generateContributionMapFromData = (events, repos) => {
+  const generateContributionMapFromData = useCallback((events, repos) => {
     // Create a map of dates to contribution counts
     const dateContributions = {};
 
@@ -112,7 +92,45 @@ export default function GitHubSection() {
     }
 
     return data;
-  };
+  }, []);
+
+  const fetchRealContributionData = useCallback(async () => {
+    try {
+      // Fetch user's public events for contribution activity
+      const eventsResponse = await axios.get(
+        'https://api.github.com/users/MohdSafwan-ai/events/public?per_page=300'
+      );
+
+      // Fetch all user repos to get commit data
+      const reposResponse = await axios.get(
+        'https://api.github.com/users/MohdSafwan-ai/repos?per_page=100&sort=updated'
+      );
+
+      // Process events and repo data to generate contribution graph
+      const contributionMap = generateContributionMapFromData(
+        eventsResponse.data,
+        reposResponse.data
+      );
+      setContributionData(contributionMap);
+    } catch (error) {
+      console.log('Using fallback contribution data');
+      generateContributionGrid();
+    }
+  }, [generateContributionMapFromData, generateContributionGrid]);
+
+  useEffect(() => {
+    // Fetch repos from GitHub API
+    axios
+      .get('https://api.github.com/users/MohdSafwan-ai/repos?sort=updated&per_page=6')
+      .then((res) => {
+        setRepos(res.data);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+
+    // Fetch real contribution data from GitHub GraphQL API
+    fetchRealContributionData();
+  }, [fetchRealContributionData]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -129,24 +147,6 @@ export default function GitHubSection() {
 
     return () => observer.disconnect();
   }, []);
-
-  const generateContributionGrid = () => {
-    // Create 24 weeks of contribution data
-    const weeks = 24;
-    const days = 7;
-    const data = [];
-    for (let w = 0; w < weeks; w++) {
-      for (let d = 0; d < days; d++) {
-        const r = Math.random();
-        let level = 0;
-        if (r > 0.75) level = 3;
-        else if (r > 0.55) level = 2;
-        else if (r > 0.35) level = 1;
-        data.push(level);
-      }
-    }
-    setContributionData(data);
-  };
 
   const levelColor = ['#1a1a1a', '#1a2d1a', '#1e4a1e', '#26702a'];
 
